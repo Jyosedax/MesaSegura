@@ -178,10 +178,12 @@ jobs:
 
       - name: Verificar Python y dependencias
         run: |
+          set -euo pipefail
+          
           docker run --rm \
-            --entrypoint /usr/bin/python3 \
+            --entrypoint python \
             "mesa:$GITHUB_SHA" \
-            -c "import fastapi, pydantic, uvicorn; print('Dependencias OK')"
+            -c "import sys; print('Python:', sys.version); import fastapi, pydantic, uvicorn; print('Dependencias OK')"
 
       - name: Escanear imagen con Trivy
         uses: aquasecurity/trivy-action@v0.35.0
