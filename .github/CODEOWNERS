@@ -1,3 +1,8 @@
-# Añadir al compañero con permiso de escritura antes del primer PR.
-/.github/ @Jyosedax
-/Dockerfile @Jyosedax
+# MesaSegura - Responsables de revisión de componentes críticos
+# Jasseth Abrego y Joel Ramos
+
+# Configuración de GitHub, workflows y políticas de seguridad
+/.github/ @Jyosedax @Jramos149
+
+# Configuración y seguridad del contenedor Docker
+/Dockerfile @Jyosedax @Jramos149
