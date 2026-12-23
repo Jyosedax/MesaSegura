@@ -1,32 +1,100 @@
 # SonarQube Cloud
 
-**Estado: Bloqueado.** El [proyecto público MesaSegura](https://sonarcloud.io/project/overview?id=Jyosedax_MesaSegura) está vinculado a GitHub. Las variables `SONAR_ORGANIZATION=jyosedax` y `SONAR_PROJECT_KEY=Jyosedax_MesaSegura` están configuradas. Falta guardar `SONAR_TOKEN` como secreto del repositorio y comprobar la ejecución de CI.
+## Estado actual
+
+**Estado: Operativo — Quality Gate aprobado.**
+
+El proyecto público MesaSegura se encuentra integrado con GitHub Actions y SonarQube Cloud para ejecutar análisis estático de código (SAST) dentro del pipeline CI/CD seguro.
+
+Las variables SONAR_ORGANIZATION y SONAR_PROJECT_KEY están configuradas. El secreto SONAR_TOKEN está almacenado en GitHub Actions y permite ejecutar el análisis automatizado.
+
+## Resultados del análisis
+
+| Indicador | Resultado |
+|---|---|
+| Quality Gate | Passed |
+| Cobertura de código en desarrollo | 93.9 % |
+| Cobertura del Pull Request #1 | 93.9 % |
+| Líneas sujetas a cobertura | 262 |
+| Líneas cubiertas | 246 |
+| Líneas sin cobertura | 16 |
+| Security Hotspots revisados en main | 100 % |
+| Quality Gate de main | Aprobado |
+| Quality Gate de desarrollo | Aprobado |
+| Quality Gate del Pull Request #1 | Aprobado |
+| Ejecución del job SAST #26 | Exitosa |
 
 ## Evidencia inicial
 
-El análisis de `main` quedó registrado el 22 de diciembre de 2026 a las 21:24 (UTC-5), sobre el commit de diseño `cc612b674770e76312babd4965db63325a41b3f8`, con ID `bcaff68b-f771-4ae8-8a7b-bb6fa6946f9d`. Su Quality Gate figura como `NONE` (no calculado).
+El análisis inicial de main quedó registrado el 22 de diciembre de 2026 a las 21:24 (UTC-5), sobre el commit de diseño cc612b674770e76312babd4965db63325a41b3f8.
 
-El [análisis inicial del PR #1](https://sonarcloud.io/dashboard?id=Jyosedax_MesaSegura&pullRequest=1) obtuvo `ERROR` por la calificación de seguridad del código nuevo. La [primera ejecución en GitHub](https://github.com/Jyosedax/MesaSegura/actions/runs/51227965647) confirmó pruebas, Gitleaks y dependencias en verde. `sast` falló con el secreto ausente e `imagen` quedó omitida por su dependencia de SAST.
+El análisis inicial del Pull Request #1 obtuvo un resultado ERROR debido a la calificación de seguridad del código nuevo.
 
-## Correcciones del PR
+La primera ejecución del pipeline confirmó el funcionamiento de las pruebas, Gitleaks y la auditoría de dependencias. Inicialmente, el job SAST presentó un inconveniente relacionado con la configuración del secreto SONAR_TOKEN, posteriormente resuelto.
 
-| Hallazgo real | Antes | Después |
+- [Primera ejecución del pipeline](https://github.com/Jyosedax/MesaSegura/actions/runs/51227965647)
+- [Análisis del Pull Request #1](https://sonarcloud.io/dashboard?id=Jyosedax_MesaSegura&pullRequest=1)
+
+## Documentación de hallazgos corregidos
+
+Durante el análisis inicial se identificaron siete hallazgos: seis relacionados con seguridad y uno con accesibilidad.
+
+| Hallazgo real | Antes | Corrección aplicada |
 |---|---|---|
-| [S8541 · Pruebas](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1UyhlVb78Tls6s) | pip permitía distribuciones fuente. | El job instala solo wheels. |
-| [S8544 · Pruebas](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1UyhlVb78Tls6t) | El manifiesto no fijaba todas las transitivas de pruebas con hashes. | El lock contiene versiones y SHA-256 y pip exige los hashes. |
-| [S6506 · Gitleaks](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1UyhlVb78Tls6u) | curl seguía redirecciones sin exigir HTTPS en todos los saltos. | Descarga y redirecciones limitadas a HTTPS. Se conserva la comprobación SHA-256 del binario. |
-| [S8541 · Auditoría](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1UyhlVb78Tls6v) | Se instalaba pip-audit con versión directa fijada y posibilidad de distribuciones fuente. | pip-audit y sus transitivas se instalan solo de wheels verificados con SHA-256. |
-| [S8541 · Docker](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1WyhlVb78Tls6w) | La imagen admitía distribuciones fuente. | La instalación de runtime solo acepta wheels. |
-| [S8544 · Docker](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1WyhlVb78Tls6x) | Las versiones estaban fijadas sin comprobación de integridad durante la instalación. | El lock de runtime incorpora SHA-256 y Docker exige los hashes. |
-| [S9379 · Accesibilidad](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH0TyhlVb78Tls6r) | El foco se asignaba al campo de usuario al cargar la página. | Se eliminó el foco automático. |
+| [S8541 - Pruebas](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1UyhlVb78Tls6s) | pip permitía distribuciones fuente. | Instalación exclusiva de wheels. |
+| [S8544 - Pruebas](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1UyhlVb78Tls6t) | Dependencias transitivas sin hashes. | Versiones fijadas y verificación SHA-256. |
+| [S6506 - Gitleaks](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1UyhlVb78Tls6u) | Redirecciones sin exigir HTTPS en todos los saltos. | Descargas y redirecciones limitadas a HTTPS, con verificación SHA-256. |
+| [S8541 - Auditoría](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1UyhlVb78Tls6v) | Instalación de herramientas con posibilidad de distribuciones fuente. | Instalación de wheels con verificación de integridad. |
+| [S8541 - Docker](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1WyhlVb78Tls6w) | La imagen admitía distribuciones fuente. | Instalación de dependencias exclusivamente mediante wheels. |
+| [S8544 - Docker](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH1WyhlVb78Tls6x) | Dependencias sin comprobación de integridad durante la instalación. | Incorporación de hashes SHA-256 y validación mediante pip. |
+| [S9379 - Accesibilidad](https://sonarcloud.io/project/issues?id=Jyosedax_MesaSegura&pullRequest=1&open=AaKguH0TyhlVb78Tls6r) | Foco automático en el campo de usuario. | Eliminación del foco automático. |
 
-El análisis automático posterior del PR confirmó los **siete hallazgos cerrados como FIXED** y Quality Gate `OK` en el commit [a367c55](https://github.com/Jyosedax/MesaSegura/commit/a367c55a030a6c721b0f1f41aef607d5fe0101c3). Son seis hallazgos de seguridad y uno de accesibilidad. La [ejecución de GitHub del mismo commit](https://github.com/Jyosedax/MesaSegura/actions/runs/51229315809) volvió a aprobar pruebas, Gitleaks y dependencias. El job obligatorio `sast` aún falla por falta del secreto. El análisis de CI está configurado para incluir la aplicación, los workflows y el Dockerfile.
+El análisis posterior registró los siete hallazgos como FIXED y obtuvo un Quality Gate aprobado.
+
+- [Commit histórico de corrección](https://github.com/Jyosedax/MesaSegura/commit/a367c55a030a6c721b0f1f41aef607d5fe0101c3)
+- [Ejecución posterior a las correcciones](https://github.com/Jyosedax/MesaSegura/actions/runs/51229315809)
+
+Estas correcciones corresponden al análisis histórico documentado. Su permanencia debe comprobarse frente a la versión definitiva del pipeline y del Dockerfile.
+
+## Validación del pipeline CI/CD
+
+La ejecución número 26 del pipeline seguro confirmó la finalización exitosa de los siguientes controles:
+
+- Pruebas automatizadas.
+- Detección de secretos.
+- Auditoría de dependencias.
+- Análisis estático SAST.
+- Validación de la imagen Docker.
+
+El job de publicación no se ejecutó debido a que esta ejecución corresponde a un Pull Request y no a una publicación desde main.
+
+[Evidencia del pipeline exitoso](https://github.com/Jyosedax/MesaSegura/actions/runs/51310825771)
+
+## Evidencias de cumplimiento
 
 | Evidencia | Estado |
 |---|---|
-| URL pública del proyecto | Verificado |
-| Primer análisis de main y PR | Verificado. Gate de main no calculado, gate inicial del PR en rojo. |
-| Quality Gate de CI y revisión de hotspots | Pendiente |
-| Antes y después | Verificados. Siete incidencias cerradas en el análisis automático del PR. |
+| Proyecto público de SonarQube Cloud | Verificado |
+| Integración con GitHub Actions | Verificada |
+| Configuración de SONAR_TOKEN | Operativa |
+| Quality Gate | Aprobado |
+| Cobertura de código | 93.9 % |
+| Security Hotspots en main | 100 % revisados |
+| Documentación histórica de siete hallazgos | Disponible |
+| Ejecución del job SAST #26 | Exitosa |
 
-[Solución de problemas de CI en SonarQube Cloud](https://docs.sonarsource.com/sonarqube-cloud/appendices/troubleshooting)
+## Enlaces de verificación
+
+- [Proyecto público SonarQube Cloud](https://sonarcloud.io/project/overview?id=Jyosedax_MesaSegura)
+- [Cobertura de la rama desarrollo](https://sonarcloud.io/component_measures?id=Jyosedax_MesaSegura&branch=desarrollo)
+- [Cobertura del Pull Request #1](https://sonarcloud.io/component_measures?id=Jyosedax_MesaSegura&pullRequest=1)
+- [Security Hotspots](https://sonarcloud.io/project/security_hotspots?id=Jyosedax_MesaSegura)
+- [Pipeline seguro exitoso](https://github.com/Jyosedax/MesaSegura/actions/runs/51310825771)
+
+## Conclusión
+
+La integración de SonarQube Cloud con GitHub Actions permite incorporar el análisis estático de seguridad como parte del ciclo de desarrollo de MesaSegura.
+
+Los resultados obtenidos evidencian un Quality Gate aprobado, una cobertura de código del 93.9 % y la documentación de siete hallazgos corregidos durante el proceso de desarrollo.
+
+Estos controles contribuyen a la identificación temprana de vulnerabilidades, la trazabilidad de las correcciones y la mejora continua de la seguridad del software.
