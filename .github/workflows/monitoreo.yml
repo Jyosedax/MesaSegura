@@ -1,0 +1,92 @@
+name: Monitoreo
+
+on:
+  workflow_dispatch:
+    inputs:
+      probar_alerta:
+        description: "Finalizar con un fallo de prueba para verificar el correo"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  disponibilidad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      version: ${{ steps.salud.outputs.version }}
+    steps:
+      - id: salud
+        name: Verificar disponibilidad y versión
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          [[ "$APP_URL" =~ ^https://[a-z0-9-]+\.onrender\.com/?$ ]]
+          curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 8 \
+            --max-time 45 "${APP_URL%/}/health" | jq -e '.status == "ok"' >/dev/null
+          version="$(curl --silent --show-error --fail --max-time 45 "${APP_URL%/}/version" |
+            jq -er '.commit | select(test("^[0-9a-f]{40}$"))')"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
+  cabeceras:
+    needs: disponibilidad
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar cabeceras de la aplicación
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          [[ "$APP_URL" =~ ^https://[a-z0-9-]+\.onrender\.com/?$ ]]
+          curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 8 \
+            --max-time 45 -D cabeceras.txt -o /dev/null "${APP_URL%/}/"
+          grep -Eqi "^content-security-policy: .*frame-ancestors 'none'" cabeceras.txt
+          grep -Eqi '^x-content-type-options: nosniff' cabeceras.txt
+          grep -Eqi '^x-frame-options: DENY' cabeceras.txt
+          grep -Eqi '^strict-transport-security: max-age=[1-9][0-9]*' cabeceras.txt
+
+  reescaneo:
+    needs: disponibilidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Recuperar y contrastar el digest del despliegue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.disponibilidad.outputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9a-f]{40}$ ]]
+          run="$(gh run list -R "$GITHUB_REPOSITORY" --workflow pipeline.yml --branch main \
+            --commit "$VERSION" --status success --event push --limit 1 --json databaseId --jq '.[0].databaseId')"
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n despliegue -D estado
+          image="$(jq -er --arg version "$VERSION" 'select(.commit == $version) | .image' estado/despliegue.json)"
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          [[ "$image" =~ ^$repo@sha256:[a-f0-9]{64}$ ]]
+          digest="$(docker buildx imagetools inspect "$repo:produccion" --format '{{json .Manifest.Digest}}' | jq -er '.')"
+          test "$repo@$digest" = "$image"
+          printf 'PROD_IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.PROD_IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          cache: "false"
+
+  ensayo_correo:
+    needs: [disponibilidad, cabeceras, reescaneo]
+    if: github.event_name == 'workflow_dispatch' && inputs.probar_alerta
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Señal de fallo controlada para notificación
+        run: |
+          echo "::error::Ensayo solicitado de notificación por correo"
+          exit 1

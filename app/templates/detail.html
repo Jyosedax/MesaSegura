@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ ticket.id }} · MesaSegura{% endblock %}
+{% block content %}
+<div class="page-head"><a href="/tickets">Volver a solicitudes</a></div>
+<article class="panel detail">
+  <p class="eyebrow">Ticket #{{ ticket.id }}</p>
+  <h1>{{ ticket.title }}</h1>
+  <p class="status">{{ ticket.status }}</p>
+  <h2>Detalle de la solicitud</h2>
+  <p class="description">{{ ticket.description }}</p>
+  {% if session.role == 'tecnico' %}
+  <form class="stack" action="/tickets/{{ ticket.id }}/estado" method="post">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>Estado <select name="status">
+      {% for state in states %}<option {% if state == ticket.status %}selected{% endif %}>{{ state }}</option>{% endfor %}
+    </select></label>
+    <button type="submit">Guardar estado</button>
+  </form>
+  {% endif %}
+</article>
+{% endblock %}

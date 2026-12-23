@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión · MesaSegura{% endblock %}
+{% block content %}
+<section class="login">
+  <div class="intro">
+    <p class="eyebrow">Mesa de ayuda</p>
+    <h1>Soporte interno</h1>
+    <p>Registra una solicitud o consulta su estado con tu cuenta de demostración.</p>
+  </div>
+  <form class="panel stack" method="post" action="/login">
+    <h2>Iniciar sesión</h2>
+    {% if notice %}<p class="notice" role="alert">{{ notice }}</p>{% endif %}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Usuario <input name="username" autocomplete="username" maxlength="32" required></label>
+    <label>Contraseña <input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+    <button type="submit">Entrar</button>
+  </form>
+</section>
+{% endblock %}

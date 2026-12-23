@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MesaSegura{% endblock %}</title>
+  <link rel="stylesheet" href="/static/main.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="{% if session %}/tickets{% else %}/{% endif %}">Mesa<span>Segura</span></a>
+    {% if session %}
+    <div class="account">
+      <span>{{ session.username }} <small>{{ 'Técnico' if session.role == 'tecnico' else 'Solicitante' }}</small></span>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+        <button class="quiet" type="submit">Cerrar sesión</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main class="shell">{% block content %}{% endblock %}</main>
+</body>
+</html>

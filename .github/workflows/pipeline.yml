@@ -1,0 +1,260 @@
+
+name: Pipeline seguro
+
+on:
+  push:
+    branches:
+      - desarrollo
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  pruebas:
+    name: pruebas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: |
+          set -euo pipefail
+
+          python -m pip install --upgrade pip
+
+          python -m pip install \
+            --require-hashes \
+            -r requirements.txt
+
+          if [ -f requirements-ci.txt ]; then
+            python -m pip install -r requirements-ci.txt
+          else
+            python -m pip install pytest
+          fi
+
+          python -m pip install httpx2 pytest-cov
+
+          python -c "from fastapi.testclient import TestClient; print('TestClient OK')"
+
+      - name: Ejecutar pruebas y generar cobertura
+        run: |
+          python -m pytest -q \
+            --cov=app \
+            --cov-report=xml:coverage.xml \
+            --cov-report=term-missing
+
+      - name: Guardar reporte de cobertura
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-python
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 30
+
+  secretos:
+    name: secretos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar historial
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Analizar secretos con Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependencias:
+    name: dependencias
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar herramientas
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit
+
+      - name: Auditar dependencias
+        run: |
+          python -m pip_audit -r requirements.txt
+
+  sast:
+    name: sast
+    runs-on: ubuntu-latest
+    needs: pruebas
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Descargar reporte de cobertura
+        uses: actions/download-artifact@v4
+        with:
+          name: cobertura-python
+          path: .
+
+      - name: Verificar reporte de cobertura
+        run: |
+          test -s coverage.xml
+
+      - name: Analizar con SonarQube
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.projectKey=Jyosedax_MesaSegura
+            -Dsonar.organization=jyosedax
+            -Dsonar.sources=app
+            -Dsonar.python.coverage.reportPaths=coverage.xml
+            -Dsonar.qualitygate.wait=true
+
+  imagen:
+    name: imagen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Construir imagen Docker
+        run: |
+          docker build --pull \
+            --build-arg "APP_VERSION=$GITHUB_SHA" \
+            -t "mesa:$GITHUB_SHA" .
+
+      - name: Verificar usuario no privilegiado
+        run: |
+          set -euo pipefail
+
+          USER_CONFIG=$(docker image inspect \
+            "mesa:$GITHUB_SHA" \
+            --format '{{.Config.User}}')
+
+          echo "Usuario configurado: $USER_CONFIG"
+
+          case "$USER_CONFIG" in
+            10001|10001:10001|65532|65532:65532|nonroot|nonroot:nonroot)
+              echo "Usuario no privilegiado configurado"
+              ;;
+            *)
+              echo "::error::Usuario Docker inesperado: $USER_CONFIG"
+              exit 1
+              ;;
+          esac
+
+      - name: Verificar Python y dependencias
+        run: |
+          set -euo pipefail
+
+          docker run --rm \
+            --entrypoint python \
+            "mesa:$GITHUB_SHA" \
+            -c "import sys, os, fastapi, pydantic, uvicorn; print('Python:', sys.version); print('UID:', os.getuid()); assert os.getuid() != 0; print('Dependencias OK')"
+
+      - name: Escanear imagen con Trivy
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          image-ref: mesa:${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: "1"
+
+      - name: Generar SBOM
+        if: success()
+        uses: anchore/sbom-action@v0
+        with:
+          image: mesa:${{ github.sha }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Publicar SBOM como evidencia
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-spdx
+          path: sbom.spdx.json
+          retention-days: 30
+
+  publicar:
+    name: publicar
+    runs-on: ubuntu-latest
+    needs:
+      - pruebas
+      - secretos
+      - dependencias
+      - sast
+      - imagen
+
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: write
+
+    environment: produccion
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Iniciar sesión en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Preparar nombre de imagen
+        id: meta
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Construir imagen para publicar
+        run: |
+          docker build --pull \
+            --build-arg "APP_VERSION=$GITHUB_SHA" \
+            -t "${{ steps.meta.outputs.image }}:$GITHUB_SHA" \
+            -t "${{ steps.meta.outputs.image }}:latest" .
+
+      - name: Publicar imagen en GHCR
+        run: |
+          docker push "${{ steps.meta.outputs.image }}:$GITHUB_SHA"
+          docker push "${{ steps.meta.outputs.image }}:latest"

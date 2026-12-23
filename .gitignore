@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+coverage.xml
+var/
+*.sqlite3*
+.env*
+!.env.example
+*.tar

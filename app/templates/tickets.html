@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Solicitudes · MesaSegura{% endblock %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Mesa de ayuda</p>
+  <h1>{{ 'Tickets asignados' if session.role == 'tecnico' else 'Mis solicitudes' }}</h1>
+</div>
+<div class="workspace {% if session.role == 'solicitante' %}with-form{% endif %}">
+  <section class="panel">
+    <h2>Tickets recientes</h2>
+    {% if tickets %}
+    <ul class="ticket-list">
+      {% for item in tickets %}
+      <li><a href="/tickets/{{ item.id }}"><span class="ticket-id">#{{ item.id }}</span><strong>{{ item.title }}</strong><span class="status">{{ item.status }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Todavía no hay tickets en esta bandeja.</p>{% endif %}
+  </section>
+  {% if session.role == 'solicitante' %}
+  <form class="panel stack" action="/tickets" method="post">
+    <h2>Nueva solicitud</h2>
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <label>Asunto <input name="title" minlength="3" maxlength="100" required></label>
+    <label>Detalle <textarea name="description" minlength="5" maxlength="2000" rows="5" required></textarea></label>
+    <p class="muted">Usa datos inventados.</p>
+    <button type="submit">Crear ticket</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
