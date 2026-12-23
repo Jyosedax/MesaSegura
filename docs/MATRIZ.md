@@ -1,21 +1,68 @@
-# Matriz de avance · MesaSegura
+# Matriz de cumplimiento · MesaSegura
 
-| Check | Peso | Evidencia exigida | Estado | Archivo local | Pendiente | Responsable propuesto |
-|---|---:|---|---|---|---|---|
-| 1 · Diseño | 10 % | Descripción, DFD e inventario STRIDE | Bloqueado | [Modelo](01-modelo-de-amenazas.md) | Trabajo local verificado. Publicar y abrir el enlace | Diseño |
-| 2 · Riesgos | 10 % | OWASP vigente, 5 CWE y CVSS | Bloqueado | [Análisis](02-analisis-de-vulnerabilidades.md) | Cinco puntajes validados. Publicar y abrir el enlace | Diseño |
-| 3 · Aplicación | 15 % | Repositorio, permalinks y declaración de IA | Bloqueado | [Controles](03-controles.md) | Pruebas locales y Edge verificados. Publicar y comprobar permalinks | Aplicación |
-| 4 · SAST | 10 % | Proyecto público, gate, hotspots y 3 correcciones | Bloqueado | [SAST](04-sast.md) | Siete correcciones verificadas y gate automático del PR verde. Configurar el secreto, verificar el gate de CI y completar la evidencia de hotspots | CI |
-| 5 · Pipeline | 15 % | PR aprobado, main verde, GHCR, SBOM y ruleset | Bloqueado | [Operación](05-pipeline.md) | PR en borrador, ruleset y producción configurados. Confirmar compañero y ejecutar los controles | CI y revisor |
-| 6 · Nube | 10 % | HTTPS pública y ejecución del despliegue | Bloqueado | [Nube](06-nube.md) | Confirmar acceso al servicio Render | Operación |
-| 7 · Incidente | 10 % | Monitoreo verde, correo y captura de logs | Bloqueado | [Incidente](07-incidente.md) | Incidente local verificado. Validar producción y recepción de correo | Operación |
-| 8 · Defensa | 20 % | Informe, presentación, aportes y demostración | Bloqueado | [Informe](INFORME.md) y [diapositivas](MesaSegura-defensa.pdf) | Confirmar aportes, publicar evidencias y cronometrar el ciclo real | Equipo |
+## Proyecto integrador de Aplicaciones Seguras
 
-El equipo debe confirmar el grupo del Módulo 8, la afiliación única de cada estudiante y la lista de colaboradores. Falta identificar a otro integrante que revise el PR desde su cuenta. Reparto sugerido de contribuciones verificables: diseño y validación CVSS, aplicación y pruebas, pipeline y revisión SAST, operación y defensa. Si hay menos de cuatro integrantes, combinar responsabilidades y conservar un revisor distinto del autor.
+**Universidad Tecnológica de Panamá**  
+Maestría en Seguridad Informática  
+Fecha de actualización: 23 de diciembre de 2026
 
-## Punto de reanudación
+## Objetivo
 
-1. Confirmar compañero revisor y grupo del Módulo 8. El [repositorio público](https://github.com/Jyosedax/MesaSegura) ya existe y `main` tiene un ruleset activo.
-2. Añadir al compañero al repositorio y a CODEOWNERS. Completar la [revisión del primer PR y la configuración de producción](05-pipeline.md). Ningún integrante debe compartir credenciales.
-3. Vincular SonarQube Cloud, capturar el primer análisis y completar el triage. Tras pasar los controles y obtener las dos aprobaciones reales, publicar la imagen y configurar [Render](06-nube.md).
-4. Lanzar Monitoreo manual, comprobar correo, descargar SBOM y abrir las evidencias en sesión anónima. Completar los enlaces en [Entregas](ENTREGAS.md) y cronometrar la defensa.
+Consolidar el estado de cumplimiento de los requisitos académicos y técnicos del proyecto MesaSegura, garantizando la trazabilidad entre los controles implementados, las evidencias disponibles y las actividades pendientes de validación.
+
+## Matriz de cumplimiento
+
+| Check | Peso | Evidencia exigida | Estado | Documentación | Validación pendiente |
+|---|---:|---|---|---|---|
+| 1 · Diseño | 10 % | Descripción, DFD e inventario STRIDE | Documentado | [Modelo de amenazas](01-modelo-de-amenazas.md) | Verificar entrega académica. |
+| 2 · Riesgos | 10 % | OWASP vigente, cinco CWE y CVSS | Documentado | [Análisis de vulnerabilidades](02-analisis-de-vulnerabilidades.md) | Verificar entrega académica. |
+| 3 · Aplicación | 15 % | Repositorio, permalinks y declaración de IA | Documentado | [Controles](03-controles.md) | Verificar accesibilidad de enlaces y entrega. |
+| 4 · SAST | 10 % | Proyecto público, Quality Gate, hotspots y correcciones | Quality Gate superado | [Análisis SAST](04-sast.md) | Confirmar evidencia completa de hotspots y correcciones. |
+| 5 · Pipeline | 15 % | PR aprobado, main verde, GHCR, SBOM y ruleset | Ejecución exitosa | [Pipeline seguro](05-pipeline.md) | Consolidar evidencias de artefactos y protección de rama. |
+| 6 · Nube | 10 % | HTTPS pública y despliegue automatizado | Servicio operativo | [Despliegue en nube](06-nube.md) | Consolidar evidencia de Render Live, versión y digest. |
+| 7 · Incidente | 10 % | Monitoreo, correo y captura de logs | Monitoreo y notificación verificados | [Informe de incidente](07-incidente.md) | Consolidar evidencia del incidente y recepción del correo. |
+| 8 · Defensa | 20 % | Informe, presentación, aportes y demostración | En cierre | [Informe final](INFORME.md), [Defensa](DEFENSA.md) y [Presentación](MesaSegura-defensa.pdf) | Confirmar aportes, revisar presentación y cronometrar demostración. |
+
+**Ponderación académica total: 100 %.**
+
+## Evidencias técnicas
+
+| Evidencia | Resultado | Referencia |
+|---|---|---|
+| Repositorio del proyecto | Disponible | [GitHub](https://github.com/Jyosedax/MesaSegura) |
+| Análisis estático | Quality Gate superado en PR | [SonarQube Cloud](https://sonarcloud.io/project/overview?id=Jyosedax_MesaSegura) |
+| Revisión humana | PR aprobado y fusionado | [Pull Request #9](https://github.com/Jyosedax/MesaSegura/pull/9) |
+| Pipeline en main | Success, seis jobs exitosos y seis artefactos | [Pipeline #37](https://github.com/Jyosedax/MesaSegura/actions/runs/51419892991) |
+| Monitoreo de producción | Disponibilidad, cabeceras y reescaneo exitosos | [Monitoreo #4](https://github.com/Jyosedax/MesaSegura/actions/runs/51420562381) |
+| Segunda validación de monitoreo | Success | [Monitoreo #5](https://github.com/Jyosedax/MesaSegura/actions/runs/51420827793) |
+| Ensayo de notificación | Fallo controlado y recepción de correo comprobada | [Monitoreo #7](https://github.com/Jyosedax/MesaSegura/actions/runs/51421935663) |
+| Informe final | Aprobado y fusionado a main | [Pull Request #10](https://github.com/Jyosedax/MesaSegura/pull/10) |
+| Guion de defensa | Actualización propuesta | [Pull Request #11](https://github.com/Jyosedax/MesaSegura/pull/11) |
+
+## Revisión humana y responsabilidades
+
+La cuenta Jyosedax administra el repositorio y ha realizado actividades de integración, configuración, validación y actualización documental.
+
+La cuenta Jramos149 participó como revisor autorizado, con aprobaciones verificadas en los Pull Requests #9 y #10.
+
+La identificación académica de los integrantes, la distribución definitiva de responsabilidades y la confirmación de sus aportes deberán corresponder a las contribuciones reales del equipo.
+
+No se comparten credenciales entre integrantes.
+
+## Actividades de cierre
+
+- Confirmar la aprobación y fusión del Pull Request #11.
+- Verificar la última ejecución del pipeline en main.
+- Consolidar los enlaces de entrega académica.
+- Verificar la presentación y su correspondencia con el informe final.
+- Confirmar la identificación y los aportes de los integrantes.
+- Registrar los tiempos reales del ensayo de defensa.
+- Conservar las capturas, reportes, SBOM y evidencias de notificación.
+
+## Conclusión
+
+MesaSegura cuenta con evidencias de ejecución exitosa del pipeline seguro, revisión humana, análisis estático, controles sobre imágenes Docker, monitoreo de producción y notificación ante un fallo controlado.
+
+Las actividades pendientes corresponden al cierre documental, la comprobación de evidencias específicas y la preparación de la defensa académica. La acreditación definitiva de los requisitos queda sujeta a su verificación y evaluación por el docente.
+
+[Informe final](INFORME.md) · [Guion de defensa](DEFENSA.md) · [Entregas académicas](ENTREGAS.md)
