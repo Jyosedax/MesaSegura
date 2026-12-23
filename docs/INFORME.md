@@ -1,37 +1,114 @@
-# Informe final · MesaSegura
+# Informe final — MesaSegura
 
-MesaSegura gestiona tickets de soporte ficticios. Un solicitante crea y lee sus tickets. Un técnico actualiza únicamente los asignados. El flujo se verificó en pruebas automatizadas y en Edge. [Controles y verificación](03-controles.md)
+**Proyecto integrador de Aplicaciones Seguras**  
+Maestría en Seguridad Informática  
+Universidad Tecnológica de Panamá  
+Diciembre de 2026
 
-## Decisiones de seguridad
+## 1. Resumen ejecutivo
 
-- El servidor filtra cada ticket por identificador, rol y relación con la cuenta. Los solicitantes ven un 404 genérico si el objeto está fuera de su alcance.
-- El servidor conserva sesiones revocables en SQLite. El navegador recibe un identificador opaco. Se valida CSRF antes de escrituras y se limita el volumen de autenticación antes del cálculo Argon2id.
-- SQLite mantiene pequeño el alcance de la demostración. En el plan gratuito de Render se pierde el archivo al reiniciar, desplegar o suspenderse por inactividad. El archivo local puede conservarse entre reinicios si existe. Todas las sesiones expiran o se invalidan al reiniciar.
-- La entrega exige que la imagen se escanee antes de publicar. Se planea usar el digest en Render y conservar el commit, el SBOM y la evidencia de aprobación. La ejecución externa aún está pendiente.
-- La prueba de incidente denegó acceso y produjo una línea de auditoría con datos mínimos. El workflow comprueba salud, cabeceras y CVE de la imagen publicada. [Informe de incidente](07-incidente.md)
+MesaSegura es una aplicación web orientada a la gestión de tickets de soporte técnico ficticios, desarrollada bajo un enfoque de seguridad desde el diseño y de integración de controles de seguridad durante el ciclo de vida del software (DevSecOps).
 
-## Riesgos residuales y tratamiento
+La solución permite que los solicitantes registren y consulten sus propios tickets, mientras que los técnicos únicamente pueden actualizar aquellos que les han sido asignados.
 
-| Riesgo | Tratamiento previsto |
+El proyecto integra controles de autenticación, autorización, gestión de sesiones, protección de datos, análisis de vulnerabilidades, integración continua, despliegue automatizado y monitoreo de seguridad en producción.
+
+## 2. Decisiones de seguridad
+
+| Control | Decisión implementada |
 |---|---|
-| Pérdida de datos ficticios en Render gratuito | Reiniciar la demostración con nuevas cuentas aprovisionadas desde el mismo entorno y tickets ficticios. Para un uso duradero, emplear almacén persistente, copias y pruebas de restauración. |
-| Clientes agrupados por proxy o bloqueo provocado de una cuenta | Verificar origen de los headers del proxy y ajustar la política de confianza. Valorar límites progresivos y MFA si cambia el alcance. |
-| Nueva CVE o dependencia retirada | Revisar Dependabot y Trivy. Actualizar la dependencia, aprobar el PR y desplegar nuevamente por digest. |
-| Retención limitada de logs y artifacts | Descargar las evidencias evaluadas y conservar su contexto. Programar retención de logs con responsables y revisar que el registro de despliegue siga disponible. |
-| Día de la defensa con latencia de CI o Render | Cronometrar un ensayo real con el revisor. Abrir desde el inicio el PR de la demostración y mantener visible el estado de la ejecución. |
+| Autorización | Validación del identificador, rol y relación del usuario con cada ticket. |
+| Protección contra IDOR | Respuesta HTTP 404 genérica ante solicitudes de objetos fuera del alcance autorizado. |
+| Autenticación | Protección de contraseñas mediante Argon2id y limitación de intentos de autenticación. |
+| Gestión de sesiones | Identificadores opacos y sesiones revocables almacenadas en SQLite. |
+| Protección CSRF | Validación de solicitudes antes de ejecutar operaciones de escritura. |
+| Seguridad del contenedor | Ejecución mediante un usuario no privilegiado. |
+| Seguridad HTTP | Validación de CSP, HSTS, X-Frame-Options y X-Content-Type-Options. |
+| Seguridad del código | Análisis estático mediante SonarQube Cloud y aplicación del Quality Gate. |
+| Cadena de suministro | Análisis de dependencias, detección de secretos, escaneo de imágenes y generación de SBOM. |
+| Control de cambios | Protección de la rama main, revisión humana y comprobaciones automatizadas. |
+| Trazabilidad | Asociación entre el commit, la imagen publicada y su digest SHA-256. |
 
-## Lecciones del uso de IA
+Documentación técnica: [Controles de seguridad](03-controles.md).
 
-Hubo que comprobar dependencias, compatibilidad y resultados reales. Un workflow válido a nivel de sintaxis no demuestra que GitHub, Sonar, GHCR y Render estén vinculados ni que una aprobación haya ocurrido. La revisión humana debe conservar su propia trazabilidad. [Registro de IA](../USO_DE_IA.md)
+## 3. Integración y despliegue continuo seguro
 
-## Aportes del equipo
+El pipeline de GitHub Actions incorpora controles automatizados que permiten evaluar la aplicación antes de su publicación.
 
-La cuenta indicada para alojar el repositorio es `Jyosedax`. Los commits de preparación local usan autoría identificada como Codex. Las contribuciones humanas se registrarán tras contrastar el historial y obtener confirmación del equipo.
+La ejecución posterior a la integración del Pull Request #9 finalizó satisfactoriamente, con seis trabajos exitosos, una duración de 2 minutos y 16 segundos y seis artefactos registrados.
 
-| Integrante | Aporte real confirmado | Commit o PR | Confirmación |
-|---|---|---|---|
-| Titular de la cuenta indicada | Pendiente | Pendiente | Pendiente |
-| Compañero revisor | Pendiente de identificar | Pendiente | Pendiente |
-| Otros integrantes, si los hay | Pendiente de confirmar | Pendiente | Pendiente |
+| Trabajo | Resultado |
+|---|---|
+| Pruebas automatizadas | Exitoso |
+| Detección de secretos | Exitoso |
+| Auditoría de dependencias | Exitoso |
+| Análisis estático SAST | Exitoso |
+| Construcción y análisis de imagen | Exitoso |
+| Publicación | Exitoso |
 
-[Guion y preguntas](DEFENSA.md) · [Matriz](MATRIZ.md)
+El Pull Request #9 obtuvo una revisión humana aprobatoria y siete comprobaciones exitosas, incluyendo la aprobación del Quality Gate de SonarQube Cloud.
+
+**Evidencias:**
+
+- [Pull Request #9 — Revisión e integración](https://github.com/Jyosedax/MesaSegura/pull/9)
+- [Pipeline seguro — Ejecución final](https://github.com/Jyosedax/MesaSegura/actions/runs/51419892991)
+- [Proyecto SonarQube Cloud](https://sonarcloud.io/project/overview?id=Jyosedax_MesaSegura)
+- [Documentación del pipeline](05-pipeline.md)
+
+## 4. Despliegue y monitoreo en producción
+
+MesaSegura incorpora un mecanismo de despliegue automatizado en Render y trazabilidad de la imagen mediante su digest SHA-256.
+
+El monitoreo se configura para ejecutarse cada seis horas y también admite ejecuciones manuales.
+
+Los controles comprenden:
+
+- Verificación de disponibilidad mediante el endpoint de salud.
+- Identificación de la versión desplegada.
+- Validación de cabeceras HTTP de seguridad.
+- Recuperación y contraste del digest de la imagen.
+- Reescaneo de vulnerabilidades de severidad alta y crítica mediante Trivy.
+
+Las ejecuciones de monitoreo #4 y #5 finalizaron satisfactoriamente.
+
+**Evidencias:**
+
+- [Monitoreo #4](https://github.com/Jyosedax/MesaSegura/actions/runs/51420562381)
+- [Monitoreo #5](https://github.com/Jyosedax/MesaSegura/actions/runs/51420827793)
+- [Documentación del despliegue](06-nube.md)
+
+## 5. Gestión de incidentes y alertas
+
+La aplicación incorpora controles destinados a impedir accesos no autorizados y registrar eventos de seguridad con información mínima.
+
+La documentación técnica registra una prueba de acceso no autorizado, su denegación y la generación de un evento de auditoría.
+
+Adicionalmente, se ejecutó un ensayo controlado de notificación mediante el workflow Monitoreo #7.
+
+Durante este ensayo, los controles de disponibilidad, cabeceras y reescaneo finalizaron exitosamente. El trabajo ensayo_correo produjo intencionalmente un código de salida 1, permitiendo verificar la recepción de una notificación de fallo por correo electrónico.
+
+Este resultado corresponde a una simulación controlada y no a una interrupción real de la aplicación.
+
+**Evidencias:**
+
+- [Monitoreo #7 — Ensayo controlado](https://github.com/Jyosedax/MesaSegura/actions/runs/51421935663)
+- [Informe de incidente](07-incidente.md)
+
+## 6. Riesgos residuales y tratamiento
+
+| Riesgo residual | Tratamiento propuesto |
+|---|---|
+| Pérdida de datos por almacenamiento efímero | Implementar almacenamiento persistente, copias de seguridad y pruebas de restauración antes de un uso productivo real. |
+| Limitaciones del control de autenticación detrás de proxies | Revisar la confianza de cabeceras, aplicar límites progresivos y evaluar MFA. |
+| Aparición de nuevas vulnerabilidades | Mantener Dependabot, ejecutar reescaneos periódicos y aplicar actualizaciones mediante Pull Requests revisados. |
+| Retención limitada de artefactos y registros | Conservar evidencias relevantes y establecer políticas de retención y responsables. |
+| Dependencia de servicios externos | Documentar procedimientos de recuperación ante indisponibilidad de GitHub, GHCR, SonarQube Cloud o Render. |
+| Latencia durante la demostración | Realizar ensayos previos y conservar evidencias de ejecuciones exitosas. |
+
+La aceptación de estos riesgos se limita al alcance académico y al tratamiento de información ficticia.
+
+## 7. Lecciones aprendidas del uso de inteligencia artificial
+
+La inteligencia artificial se utilizó como herramienta de apoyo para el desarrollo, la revisión de código, la documentación y la resolución de problemas técnicos.
+
+Durante el proyecto se
