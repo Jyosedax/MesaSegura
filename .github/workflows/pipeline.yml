@@ -168,7 +168,7 @@ jobs:
 
           case "$USER_CONFIG" in
             10001|10001:10001|65532|65532:65532|nonroot|nonroot:nonroot)
-              echo "Usuario no privilegiado verificado"
+              echo "Usuario no privilegiado configurado"
               ;;
             *)
               echo "::error::Usuario Docker inesperado: $USER_CONFIG"
@@ -178,10 +178,12 @@ jobs:
 
       - name: Verificar Python y dependencias
         run: |
+          set -euo pipefail
+
           docker run --rm \
-            --entrypoint /usr/bin/python3 \
+            --entrypoint python \
             "mesa:$GITHUB_SHA" \
-            -c "import fastapi, pydantic, uvicorn; print('Dependencias OK')"
+            -c "import sys, os, fastapi, pydantic, uvicorn; print('Python:', sys.version); print('UID:', os.getuid()); assert os.getuid() != 0; print('Dependencias OK')"
 
       - name: Escanear imagen con Trivy
         uses: aquasecurity/trivy-action@v0.35.0
