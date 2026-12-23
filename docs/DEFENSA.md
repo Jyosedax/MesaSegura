@@ -1,37 +1,33 @@
-# Defensa · 10 minutos y 5 de preguntas
+# Defensa del proyecto integrador · MesaSegura
 
-Preparar una rama de demostración partiendo de `main` aprobado. El cambio propuesto es reemplazar el título de bienvenida **Soporte interno** por **Soporte técnico** en `app/templates/login.html`. Mantener el cambio por hacer hasta el ensayo o la presentación. Preparar previamente sesiones separadas y asignar a otra persona la revisión.
+## Duración y objetivo
 
-| Minuto de exposición | Acción |
+Exposición técnica de 10 minutos y sesión de preguntas de 5 minutos.
+
+El objetivo es demostrar la integración de controles de seguridad durante el ciclo de vida de una aplicación, desde el modelado de amenazas y el desarrollo seguro hasta el despliegue y monitoreo en producción.
+
+## Preparación de la demostración
+
+Preparar una rama de demostración partiendo de `main` aprobado. El cambio propuesto consiste en reemplazar el título de bienvenida **Soporte interno** por **Soporte técnico** en `app/templates/login.html`.
+
+Mantener este cambio pendiente hasta el ensayo o la presentación. Preparar sesiones independientes para los usuarios de prueba y coordinar la participación del revisor autorizado.
+
+## Guion de exposición
+
+| Tiempo | Actividad |
 |---|---|
-| 0:00–1:00 | Hacer el cambio, commit, push y abrir PR. Iniciar el cronómetro al hacer commit. |
-| 1:00–2:30 | Describir actores, fronteras del DFD y autorización por objeto. El revisor examina el PR desde su cuenta. |
-| 2:30–5:30 | Mostrar creación por Alba, denegación a Bruno, log sin secretos y cambio por el técnico. |
-| 5:30–7:30 | Mostrar pruebas, compuertas y revisión. Fusionar solo si todos los checks exigidos y la aprobación real están presentes. |
-| 7:30–9:15 | Mostrar el run de main. El revisor autorizado aprueba `production` cuando aparezca. Abrir Render y verificar el digest y el commit si llega a Live. |
-| 9:15–10:00 | Verificar en sesión nueva la página con el cambio o indicar con precisión en qué job está el recorrido. Mencionar el riesgo de datos efímeros. |
-| 10:00–15:00 | Responder preguntas durante cinco minutos. |
+| 0:00–1:00 | Realizar el cambio, commit, push y apertura del Pull Request. Iniciar el cronómetro. |
+| 1:00–2:30 | Presentar la arquitectura, los actores, las fronteras de confianza y el modelo de amenazas. |
+| 2:30–5:30 | Demostrar la creación de tickets por Alba, la denegación de acceso a Bruno, el registro de auditoría y la actualización autorizada por el técnico. |
+| 5:30–7:30 | Presentar las pruebas automatizadas, Gitleaks, pip-audit, SonarQube, Trivy y la aprobación humana. Fusionar únicamente cuando se cumplan los controles requeridos. |
+| 7:30–9:15 | Mostrar la ejecución del pipeline en `main`, la publicación en GHCR, el SBOM y el despliegue en Render. Gestionar la aprobación del entorno `produccion` si está configurada como requisito. |
+| 9:15–10:00 | Verificar la versión desplegada, presentar el monitoreo y la evidencia de notificación por correo. Explicar los riesgos residuales. |
+| 10:00–15:00 | Responder las preguntas del evaluador. |
 
-## Cronómetro del ensayo
+Si el despliegue no finaliza dentro del tiempo asignado, presentar las evidencias históricas verificadas e indicar el estado real de la ejecución en curso.
 
-Aún no hay medición de la ruta externa. Registrar tiempos absolutos o relativos reales.
+## Evidencias técnicas verificadas
 
-| Hito | Hora UTC | Tiempo desde commit | Evidencia |
-|---|---|---|---|
-| Commit y push | Pendiente | Pendiente | SHA |
-| PR abierto y aprobado | Pendiente | Pendiente | URL del PR |
-| Checks PR verdes y fusión | Pendiente | Pendiente | URL del run |
-| Checks main verdes y aprobación de producción | Pendiente | Pendiente | URL y captura del job |
-| Imagen y SBOM publicados | Pendiente | Pendiente | Paquete y artifact |
-| Render Live y cambio visto en sesión nueva | Pendiente | Pendiente | URL y versión |
-
-## Preguntas de práctica
-
-- **¿Por qué el navegador de Bruno no ve el ticket de Alba?** La consulta combina el ID con el rol y el ID del dueño. SQLite devuelve cero filas para esa sesión. La respuesta usa un 404 genérico.
-- **¿Qué diferencia hay entre expiración y logout?** La consulta exige que la sesión siga vigente. El logout elimina la fila, así que el identificador queda invalidado de inmediato.
-- **¿Qué hace CSRF?** Exige un token asociado a la sesión antes de aceptar escrituras. La cookie de login de corta duración protege el formulario previo a la sesión.
-- **¿Por qué usar una etiqueta SHA y un digest?** El SHA identifica el commit y el digest identifica el contenido publicado. El hook recibe el digest y Monitoreo lo coteja con la etiqueta operativa.
-- **¿Qué pasa si Sonar o Trivy falla?** El job falla y el flujo de publicación no arranca. Se corrige en una rama, se revisa y se ejecutan de nuevo los controles.
-- **¿Qué prueba el correo?** La evidencia de recepción acredita que un destinatario recibió el aviso. Los ajustes de GitHub solo acreditan la configuración.
-- **¿Qué se conserva tras reiniciar?** El archivo local sobrevive si el filesystem se conserva. Render gratuito puede perderlo en cada reinicio, despliegue o suspensión por inactividad. Las sesiones se invalidan en el arranque.
-- **¿Qué hizo la IA?** Preparó diseño, código y evidencias locales. Cada integrante conserva las tareas de revisión, autoría de sus cambios y explicación de las decisiones.
+- [Pull Request #9: integración del despliegue seguro y trazabilidad por digest](https://github.com/Jyosedax/MesaSegura/pull/9).
+- [Pipeline seguro #37: ejecución exitosa en main](https://github.com/Jyosedax/MesaSegura/actions/runs/51419892991).
+- [Monitoreo #4: disponibilidad, cabeceras y reescaneo](https://github.com/Jyosedax/MesaSegura/actions/runs/514205623
