@@ -195,7 +195,6 @@ jobs:
           exit-code: "1"
 
       - name: Generar SBOM
-        if: success()
         uses: anchore/sbom-action@v0
         with:
           image: mesa:${{ github.sha }}
@@ -203,16 +202,35 @@ jobs:
           output-file: sbom.spdx.json
 
       - name: Publicar SBOM como evidencia
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: sbom-spdx
           path: sbom.spdx.json
+          if-no-files-found: error
           retention-days: 30
+
+      - name: Guardar imagen aprobada
+        run: |
+          docker save "mesa:$GITHUB_SHA" \
+            -o imagen-aprobada.tar
+
+          sha256sum imagen-aprobada.tar \
+            > imagen-aprobada.sha256
+
+      - name: Transferir imagen aprobada
+        uses: actions/upload-artifact@v4
+        with:
+          name: imagen-aprobada
+          path: |
+            imagen-aprobada.tar
+            imagen-aprobada.sha256
+          if-no-files-found: error
+          retention-days: 7
 
   publicar:
     name: publicar
     runs-on: ubuntu-latest
+
     needs:
       - pruebas
       - secretos
@@ -230,9 +248,23 @@ jobs:
 
     environment: produccion
 
+    concurrency:
+      group: mesasegura-produccion
+      cancel-in-progress: false
+
     steps:
-      - name: Descargar repositorio
-        uses: actions/checkout@v4
+      - name: Descargar imagen aprobada
+        uses: actions/download-artifact@v4
+        with:
+          name: imagen-aprobada
+          path: .
+
+      - name: Verificar y cargar imagen aprobada
+        run: |
+          set -euo pipefail
+
+          sha256sum -c imagen-aprobada.sha256
+          docker load -i imagen-aprobada.tar
 
       - name: Iniciar sesión en GHCR
         uses: docker/login-action@v3
@@ -247,14 +279,129 @@ jobs:
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
-      - name: Construir imagen para publicar
+      - name: Publicar imagen aprobada en GHCR
+        id: publicar_imagen
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
         run: |
-          docker build --pull \
-            --build-arg "APP_VERSION=$GITHUB_SHA" \
-            -t "${{ steps.meta.outputs.image }}:$GITHUB_SHA" \
-            -t "${{ steps.meta.outputs.image }}:latest" .
+          set -euo pipefail
 
-      - name: Publicar imagen en GHCR
+          docker tag "mesa:$GITHUB_SHA" "$IMAGE:$GITHUB_SHA"
+          docker tag "mesa:$GITHUB_SHA" "$IMAGE:latest"
+
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+
+          DIGEST=$(docker buildx imagetools inspect \
+            "$IMAGE:$GITHUB_SHA" \
+            --format '{{json .Manifest.Digest}}' | jq -er '.')
+
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "reference=$IMAGE@$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Desplegar imagen exacta en Render
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          IMAGE_REF: ${{ steps.publicar_imagen.outputs.reference }}
         run: |
-          docker push "${{ steps.meta.outputs.image }}:$GITHUB_SHA"
-          docker push "${{ steps.meta.outputs.image }}:latest"
+          set -euo pipefail
+
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::Falta RENDER_DEPLOY_HOOK"
+            exit 1
+          fi
+
+          IMG_URL=$(jq -rn \
+            --arg u "$IMAGE_REF" '$u|@uri')
+
+          curl --silent \
+            --show-error \
+            --fail \
+            --max-time 45 \
+            --output /dev/null \
+            --request POST \
+            "${DEPLOY_HOOK}&imgURL=${IMG_URL}"
+
+          echo "Despliegue solicitado a Render"
+
+      - name: Verificar disponibilidad y versión en Render
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+
+          [[ "$APP_URL" =~ ^https://[a-z0-9-]+\.onrender\.com/?$ ]]
+
+          for intento in $(seq 1 30); do
+            echo "Verificación $intento de 30"
+
+            if curl -fsS --max-time 30 \
+              "${APP_URL%/}/health" |
+              jq -e '.status == "ok"' >/dev/null; then
+
+              if VERSION=$(curl -fsS --max-time 30 \
+                "${APP_URL%/}/version" |
+                jq -er '.commit'); then
+
+                if [ "$VERSION" = "$GITHUB_SHA" ]; then
+                  echo "Versión correcta en producción"
+                  exit 0
+                fi
+              fi
+            fi
+
+            sleep 15
+          done
+
+          echo "::error::No se confirmó la versión desplegada"
+          exit 1
+
+      - name: Marcar imagen en producción
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          IMAGE_REF: ${{ steps.publicar_imagen.outputs.reference }}
+          EXPECTED_DIGEST: ${{ steps.publicar_imagen.outputs.digest }}
+        run: |
+          set -euo pipefail
+
+          docker buildx imagetools create \
+            --prefer-index=false \
+            --tag "$IMAGE:produccion" \
+            "$IMAGE_REF"
+
+          PROD_DIGEST=$(docker buildx imagetools inspect \
+            "$IMAGE:produccion" \
+            --format '{{json .Manifest.Digest}}' | jq -er '.')
+
+          test "$PROD_DIGEST" = "$EXPECTED_DIGEST"
+
+      - name: Generar evidencia del despliegue
+        env:
+          IMAGE_REF: ${{ steps.publicar_imagen.outputs.reference }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+
+          jq -n \
+            --arg commit "$GITHUB_SHA" \
+            --arg image "$IMAGE_REF" \
+            --arg url "$APP_URL" \
+            --arg fecha "$(date -u +%FT%TZ)" \
+            '{
+              commit: $commit,
+              image: $image,
+              url: $url,
+              fecha: $fecha
+            }' > despliegue.json
+
+          cat despliegue.json
+
+      - name: Publicar evidencia del despliegue
+        uses: actions/upload-artifact@v4
+        with:
+          name: despliegue
+          path: despliegue.json
+          if-no-files-found: error
+          retention-days: 30
