@@ -1,5 +1,5 @@
 
-FROM python:3.12-alpine
+FROM python:3.15-alpine
 
 ARG APP_VERSION=local
 
