@@ -119,7 +119,7 @@ jobs:
           fetch-depth: 0
 
       - name: Descargar reporte de cobertura
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: cobertura-python
           path: .
@@ -254,7 +254,7 @@ jobs:
 
     steps:
       - name: Descargar imagen aprobada
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: imagen-aprobada
           path: .
