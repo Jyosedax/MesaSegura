@@ -186,7 +186,7 @@ jobs:
             -c "import sys, os, fastapi, pydantic, uvicorn; print('Python:', sys.version); print('UID:', os.getuid()); assert os.getuid() != 0; print('Dependencias OK')"
 
       - name: Escanear imagen con Trivy
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: mesa:${{ github.sha }}
           format: table
